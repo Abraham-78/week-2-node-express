@@ -7,6 +7,15 @@ const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
 
+// Return HTTP 400 if the request contains malformed JSON
+app.use((err, req, res, next) => {
+  if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+    return res.status(400).json({ error: 'Invalid JSON payload.' });
+  }
+  return next(err);
+});
+
+// Custom middleware to log requests
 app.use((req, res, next) => {
   console.log(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl}`);
   next();
@@ -16,11 +25,13 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: 'Server is running' });
 });
 
+// Serve static HTML page (public/index.html) at '/'
+app.use(express.static(path.join(__dirname, 'public')));
+
+// Fallback if public/index.html is absent
 app.get('/', (req, res) => {
   res.send('My Week 2 API!');
 });
-
-app.use(express.static(path.join(__dirname, 'public')));
 
 app.post('/user', (req, res) => {
   const { name, email } = req.body || {};
